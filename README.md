@@ -1,6 +1,6 @@
 # PC Remote (Android)
 
-Android remote control for a Windows PC on the local network. Kotlin + Jetpack Compose app that talks to the **PC Agent** Node server ([pc-agent](../pc-agent)).
+Android remote control for a Windows PC on the local network. Kotlin + Jetpack Compose app that talks to the **PC Agent** Node server ([pc-agent](https://github.com/Widana12/pc-agent)).
 
 Package `id.senryuu.pcremote`, version 1.3.0 (versionCode 4), minSdk 26, target/compile SDK 35.
 
