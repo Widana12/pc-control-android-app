@@ -26,7 +26,7 @@ gradle assembleDebug
 
 Output APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
-To push an update to phones through the agent's in-app updater, copy the APK and manifest with `publish-apk.cmd` in the [pc-agent](../pc-agent) folder.
+To push an update to phones through the agent's in-app updater, copy the APK and manifest with `publish-apk.cmd` in the ([pc-agent](https://github.com/Widana12/pc-agent)) folder.
 
 ## Layout
 
