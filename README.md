@@ -8,7 +8,7 @@ Remote control for a Windows PC on your local Wi-Fi. Kotlin + Jetpack Compose ap
 | **PC Remote Desktop** | [pc-remote-desktop](https://github.com/Widana12/pc-remote-desktop) | Windows tray app on the PC: runs the agent, shows the pairing code, answers auto search — recommended |
 | **PC Agent** | [pc-agent](https://github.com/Widana12/pc-agent) | the Node HTTP agent that runs on the PC (bundled inside the desktop app) |
 
-Package `id.senryuu.pcremote`, version 1.4.0 (versionCode 5), minSdk 26 (Android 8.0+), target/compile SDK 35.
+Package `id.senryuu.pcremote`, version 1.6.0 (versionCode 7), minSdk 26 (Android 8.0+), target/compile SDK 35.
 
 ## Features
 
@@ -22,6 +22,8 @@ Package `id.senryuu.pcremote`, version 1.4.0 (versionCode 5), minSdk 26 (Android
 - **Settings** — connection details (address, port, pairing code, MAC for Wake-on-LAN), **Auto search for PC**, disconnect, and an in-app updater: **Check automatically** looks for a new build when Settings opens, **Check for updates** asks the PC agent for `GET /api/app/latest`, downloads the APK from `GET /api/app/download` with progress and opens the system installer (asking for the "install unknown apps" permission when needed).
 
 The app is LAN-only — it talks directly to the agent's HTTP port on the same Wi-Fi.
+
+Voicemeeter volume/mixer control was removed in 1.6.0 and now lives in the separate **VM Remote** app (`vm-remote-android-app` + `vm-remote-desktop` + `vm-agent`).
 
 ## Getting started
 
