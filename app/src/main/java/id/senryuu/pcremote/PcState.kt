@@ -10,6 +10,8 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
 import id.senryuu.pcremote.data.AppEntry
 import id.senryuu.pcremote.data.AppRelease
+import id.senryuu.pcremote.data.DiscoveredPc
+import id.senryuu.pcremote.data.Discovery
 import id.senryuu.pcremote.data.PcApi
 import id.senryuu.pcremote.data.PcApiException
 import id.senryuu.pcremote.data.PcPrefs
@@ -59,6 +61,13 @@ class PcState(private val scope: CoroutineScope, private val appContext: Context
         private set
     var message by mutableStateOf<String?>(null)
 
+    var discovering by mutableStateOf(false)
+        private set
+    var discovered by mutableStateOf<List<DiscoveredPc>>(emptyList())
+        private set
+    var discoverError by mutableStateOf<String?>(null)
+        private set
+
     var musicResults by mutableStateOf<List<SongResult>>(emptyList())
         private set
     var musicQuery by mutableStateOf("")
@@ -99,6 +108,24 @@ class PcState(private val scope: CoroutineScope, private val appContext: Context
         message = null
     }
 
+    fun discover(onResult: (DiscoveredPc?) -> Unit = {}) {
+        if (discovering) return
+        discovering = true
+        discoverError = null
+        discovered = emptyList()
+        scope.launch {
+            val list = withContext(Dispatchers.IO) { Discovery.find(extraHost = prefs.host) }
+            discovered = list
+            discovering = false
+            if (list.isEmpty()) {
+                discoverError = "No PC found. Start PC Remote on the PC and keep the phone on the same Wi-Fi."
+                onResult(null)
+            } else {
+                onResult(list.first())
+            }
+        }
+    }
+
     fun connect(hostInput: String, portInput: String, tokenInput: String, macInput: String, onResult: (String?) -> Unit) {
         if (checking) return
         val cleanHost = hostInput.trim().removePrefix("http://").removePrefix("https://").trimEnd('/')
@@ -113,9 +140,10 @@ class PcState(private val scope: CoroutineScope, private val appContext: Context
 
         checking = true
         scope.launch {
+            var detectedMac = ""
             val error = withContext(Dispatchers.IO) {
                 try {
-                    PcApi("http://$cleanHost:$cleanPort", cleanToken).status()
+                    detectedMac = PcApi("http://$cleanHost:$cleanPort", cleanToken).status().mac
                     null
                 } catch (e: Exception) {
                     friendly(e, cleanHost, cleanPort)
@@ -129,7 +157,7 @@ class PcState(private val scope: CoroutineScope, private val appContext: Context
             prefs.host = cleanHost
             prefs.port = cleanPort
             prefs.token = cleanToken
-            prefs.mac = cleanMac
+            prefs.mac = cleanMac.ifBlank { if (detectedMac.isBlank()) "" else Wol.normalizeMac(detectedMac) }
             resetUpdateState()
             configured = true
             refreshStatus()

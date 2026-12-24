@@ -53,6 +53,7 @@ class PcApi(private val baseUrl: String, private val token: String) {
             version = json.optString("version", ""),
             chromeRunning = json.optBoolean("chromeRunning", false),
             uptimeSeconds = json.optLong("uptimeSeconds", 0),
+            mac = json.optString("mac", ""),
         )
     }
 
@@ -243,6 +244,7 @@ data class PcStatusModel(
     val version: String,
     val chromeRunning: Boolean,
     val uptimeSeconds: Long,
+    val mac: String = "",
 )
 
 data class AppEntry(

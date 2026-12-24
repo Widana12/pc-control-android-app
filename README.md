@@ -1,20 +1,50 @@
 # PC Remote (Android)
 
-Android remote control for a Windows PC on the local network. Kotlin + Jetpack Compose app that talks to the **PC Agent** Node server ([pc-agent](https://github.com/Widana12/pc-agent)).
+Remote control for a Windows PC on your local Wi-Fi. Kotlin + Jetpack Compose app that talks to the PC-side agent.
 
-Package `id.senryuu.pcremote`, version 1.3.0 (versionCode 4), minSdk 26, target/compile SDK 35.
+| Part | Repository | What it is |
+| --- | --- | --- |
+| **PC Remote** | this repo | Android app |
+| **PC Remote Desktop** | [pc-remote-desktop](https://github.com/Widana12/pc-remote-desktop) | Windows tray app on the PC: runs the agent, shows the pairing code, answers auto search — recommended |
+| **PC Agent** | [pc-agent](https://github.com/Widana12/pc-agent) | the Node HTTP agent that runs on the PC (bundled inside the desktop app) |
+
+Package `id.senryuu.pcremote`, version 1.4.0 (versionCode 5), minSdk 26 (Android 8.0+), target/compile SDK 35.
 
 ## Features
 
-- **Connect** — enter the PC's IP address, port (default 8787) and the pairing code shown in the PC Agent console; optional MAC address for Wake-on-LAN. The connection is verified with `GET /api/status` before saving.
-- **Home** — online status, power actions (lock, sleep, restart, shutdown with 5 s cancel), Wake-on-LAN (sends the magic packet to the subnet broadcast and polls until the PC answers), open a new Chrome tab.
+- **Auto search** — finds the PC on the same Wi-Fi without typing an address. The app broadcasts a UDP discovery probe on port `8788` (answered by pc-agent 1.4.0+ and the PC Remote desktop app), with a parallel `/24` `GET /ping` sweep as fallback when broadcast is blocked. The PC's name, address, port and MAC address are filled in automatically. Runs when the Connect screen opens, and from **Auto search for PC** in Connect and Settings.
+- **Connect** — the pairing code shown on the PC (plus address/port/MAC when entered manually). The connection is verified with `GET /api/status` before saving; the MAC address is also picked up from `status.mac` when present.
+- **Home** — online status, power actions (lock, sleep, restart, shut down with a 5 s cancel window), **Wake PC** (Wake-on-LAN) when the PC is off, and open a new Chrome tab.
 - **Apps** — quick apps and installed apps from the PC, tap to launch; also launch any typed app name, path or URI.
 - **Control** — trackpad (relative mouse move, left/right click, double click, drag, scroll), keyboard (type text, Enter/Tab/Esc/arrows/shortcuts) and media keys (play/pause, next, previous, stop, mute, volume).
-- **Music** — search a song; results are YouTube searches scraped by the PC agent. Tapping a result opens it in Chrome on the PC and starts playback. A Spotify button opens the same search via the `spotify:search:` URI on the PC.
+- **Music** — search a song; results are YouTube searches scraped by the PC agent. Tapping a result opens it in Chrome on the PC and starts playback. The Spotify button opens the same search via the `spotify:search:` URI on the PC.
 - **Running** — list PC processes, close or force-close them.
-- **Settings** — connection details, MAC for Wake-on-LAN, toggle for checking app updates on launch, and an in-app updater: the app asks the PC agent for `GET /api/app/latest`, downloads the APK from `GET /api/app/download` with progress, and launches the system installer (asks for the "install unknown apps" permission when needed).
+- **Settings** — connection details (address, port, pairing code, MAC for Wake-on-LAN), **Auto search for PC**, disconnect, and an in-app updater: **Check automatically** looks for a new build when Settings opens, **Check for updates** asks the PC agent for `GET /api/app/latest`, downloads the APK from `GET /api/app/download` with progress and opens the system installer (asking for the "install unknown apps" permission when needed).
 
-The app is LAN-only — it talks directly to the agent's HTTP port.
+The app is LAN-only — it talks directly to the agent's HTTP port on the same Wi-Fi.
+
+## Getting started
+
+1. On the PC, run **PC Remote Desktop** (the exe from [pc-remote-desktop](https://github.com/Widana12/pc-remote-desktop) Releases), or the console agent from [pc-agent](https://github.com/Widana12/pc-agent). Allow it on Private networks in Windows Firewall (TCP `8787`, UDP `8788`).
+2. Install the APK on the phone from this repository's Releases page.
+3. Open the app. It scans the Wi-Fi automatically; if the PC is not found, tap **Auto search for PC** or enter the PC's address and port by hand.
+4. Enter the pairing code shown on the PC (in the desktop app or the agent console) and connect.
+
+## Wake-on-LAN
+
+The **Wake PC** button appears on the Home screen while the PC is off, and sends a Wake-on-LAN magic packet to the PC's MAC address on the subnet broadcast, then polls the agent for up to ~20 seconds until it answers.
+
+It needs all three of:
+
+- the PC's **Ethernet** MAC address saved — auto search fills it in, or type it in Settings; the PC should be on wired Ethernet for reliable Wake-on-LAN
+- **Wake on Magic Packet** enabled on the network adapter in Windows (Device Manager → adapter → Power Management / Advanced)
+- Wake-on-LAN enabled in the PC's BIOS/UEFI
+
+Wake-on-LAN is a LAN broadcast: the phone must be on the same network, and the PC still has to be shut down normally (not unplugged).
+
+## In-app updates
+
+Phones get new versions from the PC agent, not from the Play Store: the app checks `GET /api/app/latest` when Settings opens (if **Check automatically** is on) or from **Check for updates**, downloads the APK from the agent with progress and opens the installer. To publish a build, copy the APK and manifest with `publish-apk.cmd` in the [pc-agent](https://github.com/Widana12/pc-agent) folder.
 
 ## Build
 
@@ -26,20 +56,19 @@ gradle assembleDebug
 
 Output APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
-To push an update to phones through the agent's in-app updater, copy the APK and manifest with `publish-apk.cmd` in the ([pc-agent](https://github.com/Widana12/pc-agent)) folder.
-
 ## Layout
 
 | Path | What it is |
 | --- | --- |
 | `app/src/main/java/id/senryuu/pcremote/MainActivity.kt` | Activity entry point |
-| `.../PcState.kt` | App state holder: connection, status, apps, processes, music, updater |
+| `.../PcState.kt` | App state holder: connection, status, apps, processes, music, auto search, wake, updater |
 | `.../data/PcApi.kt` | HTTP client for the PC agent endpoints |
+| `.../data/Discovery.kt` | Auto search: UDP discovery probe + subnet `/ping` sweep |
 | `.../data/PcPrefs.kt` | Saved host, port, token, MAC, preferences |
 | `.../data/Wol.kt` | Wake-on-LAN magic packet + subnet broadcast helper |
-| `.../ui/` | Compose screens: `ConnectScreen`, `HomeScreen`, `AppsScreen`, `ControlScreen`, `MusicScreen`, `RunningScreen`, `SettingsScreen`, shared `Components`, `Theme`, root `App` |
+| `.../ui/` | Compose screens: `ConnectScreen`, `HomeScreen`, `AppsScreen`, `ControlScreen`, `MusicScreen`, `RunningScreen`, `SettingsScreen`, shared `AutoSearch`, `Components`, `Theme`, root `App` |
 | `app/src/main/res/xml/file_paths.xml` | FileProvider for the downloaded update APK |
 
 ## Releases
 
-The APK is published on this repository's GitHub Releases page (currently `v1.3.0`).
+The APK is published on this repository's GitHub Releases page.

@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.senryuu.pcremote.BuildConfig
 import id.senryuu.pcremote.PcState
+import id.senryuu.pcremote.data.DiscoveredPc
 
 @Composable
 fun SettingsScreen(state: PcState, onDisconnected: () -> Unit) {
@@ -59,6 +60,14 @@ fun SettingsScreen(state: PcState, onDisconnected: () -> Unit) {
     var mac by remember { mutableStateOf(state.prefs.mac) }
     var error by remember { mutableStateOf<String?>(null) }
     var savedNote by remember { mutableStateOf<String?>(null) }
+
+    val applyFound: (DiscoveredPc) -> Unit = { pc ->
+        host = pc.address
+        port = pc.port.toString()
+        if (pc.mac.isNotBlank()) mac = pc.mac
+        error = null
+        savedNote = "Found ${pc.name} at ${pc.address}:${pc.port}"
+    }
 
     LaunchedEffect(state.configured, state.online, state.autoCheckUpdates, state.updateChecked) {
         if (state.configured && state.online && state.autoCheckUpdates && !state.updateChecked) {
@@ -79,6 +88,8 @@ fun SettingsScreen(state: PcState, onDisconnected: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             SectionCard("PC agent") {
+                AutoSearchBlock(state = state, onPick = applyFound)
+                Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
                     value = host,
                     onValueChange = { host = it; error = null; savedNote = null },
@@ -173,7 +184,7 @@ fun SettingsScreen(state: PcState, onDisconnected: () -> Unit) {
                 InfoRow("PC agent", "pc-agent · port 8787")
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Start the agent on the PC by running pc-agent\\start-pc-agent.cmd. Its window shows the address and pairing code. Phone and PC need to be on the same Wi-Fi/LAN.",
+                    "Start PC Remote on the PC (PC Remote desktop app or pc-agent\\start-pc-agent.cmd). Tap Auto search to find the PC's address and MAC automatically; type the pairing code shown on the PC once. Phone and PC need to be on the same Wi-Fi/LAN.",
                     color = TextMuted,
                     fontSize = 12.sp,
                     lineHeight = 17.sp,

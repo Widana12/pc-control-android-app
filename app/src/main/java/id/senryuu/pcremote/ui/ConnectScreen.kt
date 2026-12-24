@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,6 +32,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.senryuu.pcremote.PcState
+import id.senryuu.pcremote.data.DiscoveredPc
 
 @Composable
 fun ConnectScreen(state: PcState) {
@@ -39,6 +41,20 @@ fun ConnectScreen(state: PcState) {
     var token by rememberSaveable { mutableStateOf("") }
     var mac by rememberSaveable { mutableStateOf(state.prefs.mac) }
     var error by remember { mutableStateOf<String?>(null) }
+
+    val applyFound: (DiscoveredPc) -> Unit = { pc ->
+        host = pc.address
+        port = pc.port.toString()
+        if (pc.mac.isNotBlank()) mac = pc.mac
+        error = null
+    }
+
+    // Like Wolow's network scan: look for the PC automatically when the connect screen opens.
+    LaunchedEffect(Unit) {
+        if (!state.configured && state.discovered.isEmpty()) {
+            state.discover { found -> if (found != null && state.discovered.size == 1) applyFound(found) }
+        }
+    }
 
     val canSubmit = host.isNotBlank() && port.isNotBlank() && token.isNotBlank() && !state.checking
 
@@ -59,7 +75,10 @@ fun ConnectScreen(state: PcState) {
             color = TextMuted,
             fontSize = 14.sp,
         )
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(22.dp))
+
+        AutoSearchBlock(state = state, onPick = applyFound)
+        Spacer(Modifier.height(18.dp))
 
         OutlinedTextField(
             value = host,
@@ -131,7 +150,7 @@ fun ConnectScreen(state: PcState) {
         }
         Spacer(Modifier.height(18.dp))
         Text(
-            "On the PC, run pc-agent\\start-pc-agent.cmd. Keep its window open — it shows the address (usually http://192.168.0.9:8787) and the pairing code to type above. Phone and PC must be on the same Wi-Fi/LAN.",
+            "On the PC, run the PC Remote desktop app (or pc-agent\\start-pc-agent.cmd). The PC answers Auto search automatically and shows the pairing code to type above. Phone and PC must be on the same Wi-Fi/LAN.",
             color = TextMuted,
             fontSize = 12.sp,
             lineHeight = 17.sp,
