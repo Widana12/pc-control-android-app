@@ -23,7 +23,7 @@ Package `id.senryuu.pcremote`, version 1.7.0 (versionCode 8), minSdk 26 (Android
 
 The app is LAN-only — it talks directly to the agent's HTTP port on the same Wi-Fi.
 
-Voicemeeter volume/mixer control was removed in 1.6.0 and now lives in the separate **VM Remote** app (`vm-remote-android-app` + `vm-remote-desktop` + `vm-agent`).
+Voicemeeter volume/mixer control was removed in 1.6.0 and now lives in the separate **Voicemeeter Remote** apps ([voicemeeter-remote-android](https://github.com/Widana12/voicemeeter-remote-android) + [voicemeeter-remote-desktop](https://github.com/Widana12/voicemeeter-remote-desktop) + [voicemeeter-agent](https://github.com/Widana12/voicemeeter-agent)).
 
 ## Getting started
 
