@@ -359,7 +359,7 @@ private fun NowPlayingCard(state: PcState) {
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
                     .clickable(enabled = state.busyAction == null) {
-                        state.playSong(upNext.toSong(), list = now.listId.ifBlank { null })
+                        state.playSong(upNext.toSong(), list = now.listId.ifBlank { null }, index = upNext.index)
                     }
                     .padding(vertical = 4.dp, horizontal = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -437,13 +437,13 @@ private fun MixPlaylistCard(state: PcState, mix: YtMix, now: YtNow, busy: Boolea
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(8.dp))
                         .clickable(enabled = !busy && !isCurrent) {
-                            state.playSong(item.toSong(), list = listForPlay.ifBlank { null })
+                            state.playSong(item.toSong(), list = listForPlay.ifBlank { null }, index = item.index)
                         }
                         .padding(vertical = 8.dp, horizontal = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        "${index + 1}",
+                        "${item.index.takeIf { it > 0 } ?: (index + 1)}",
                         color = if (isCurrent) Blue else TextMuted,
                         fontSize = 12.sp,
                         fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,

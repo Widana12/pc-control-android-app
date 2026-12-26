@@ -8,7 +8,7 @@ Remote control for a Windows PC on your local Wi-Fi. Kotlin + Jetpack Compose ap
 | **PC Remote Desktop** | [pc-remote-desktop](https://github.com/Widana12/pc-remote-desktop) | Windows tray app on the PC: runs the agent, shows the pairing code, answers auto search — recommended |
 | **PC Agent** | [pc-agent](https://github.com/Widana12/pc-agent) | the Node HTTP agent that runs on the PC (bundled inside the desktop app) |
 
-Package `id.senryuu.pcremote`, version 1.7.0 (versionCode 8), minSdk 26 (Android 8.0+), target/compile SDK 35.
+Package `id.senryuu.pcremote`, version 1.7.1 (versionCode 9), minSdk 26 (Android 8.0+), target/compile SDK 35.
 
 ## Features
 
@@ -17,7 +17,7 @@ Package `id.senryuu.pcremote`, version 1.7.0 (versionCode 8), minSdk 26 (Android
 - **Home** — online status, power actions (lock, sleep, restart, shut down with a 5 s cancel window), **Wake PC** (Wake-on-LAN) when the PC is off, and open a new Chrome tab.
 - **Apps** — quick apps and installed apps from the PC, tap to launch; also launch any typed app name, path or URI.
 - **Control** — trackpad (relative mouse move, left/right click, double click, drag, scroll), keyboard (type text, Enter/Tab/Esc/arrows/shortcuts) and media keys (play/pause, next, previous, stop, mute, volume).
-- **Music** — YouTube remote for Chrome on the PC: **Now playing** card (title, artist, live progress bar with drag-to-seek, play/pause, previous/next, ±10 s skip) that refreshes every few seconds while the tab is open, the **Up next** track, and the **Mix playlist** queue with the current track highlighted (tap any track to play it from the queue, or show all tracks). Below that, search a song: results are YouTube searches scraped by the PC agent; tapping a result opens it in Chrome on the PC and starts playback. The Spotify button opens the same search via the `spotify:search:` URI on the PC. Needs pc-agent 1.7.0+ (bundled in PC Remote Desktop 1.7.0).
+- **Music** — YouTube remote for Chrome on the PC: **Now playing** card (title, artist, live progress bar with drag-to-seek, play/pause, previous/next, ±10 s skip) that refreshes every few seconds while the tab is open, the **Up next** track, and the **Mix playlist** queue with the current track highlighted (read from YouTube's playlist panel on the PC so the order matches what next/previous play; tap any track to play it at its queue position, or show all tracks). Below that, search a song: results are YouTube searches scraped by the PC agent; tapping a result opens it in Chrome on the PC and starts playback. The Spotify button opens the same search via the `spotify:search:` URI on the PC. Needs pc-agent 1.7.1+ (bundled in PC Remote Desktop 1.7.1).
 - **Running** — list PC processes, close or force-close them.
 - **Settings** — connection details (address, port, pairing code, MAC for Wake-on-LAN), **Auto search for PC**, disconnect, and an in-app updater: **Check automatically** looks for a new build when Settings opens, **Check for updates** asks the PC agent for `GET /api/app/latest`, downloads the APK from `GET /api/app/download` with progress and opens the system installer (asking for the "install unknown apps" permission when needed).
 

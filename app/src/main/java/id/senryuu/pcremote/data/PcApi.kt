@@ -168,9 +168,10 @@ class PcApi(private val baseUrl: String, private val token: String) {
         return out
     }
 
-    fun musicPlay(id: String, list: String? = null): Boolean {
+    fun musicPlay(id: String, list: String? = null, index: Int = 0): Boolean {
         val body = JSONObject().put("id", id)
         if (!list.isNullOrBlank()) body.put("list", list)
+        if (index > 0) body.put("index", index)
         val json = request("POST", "/api/music/play", body)
         return json.optBoolean("started", false)
     }
@@ -196,6 +197,7 @@ class PcApi(private val baseUrl: String, private val token: String) {
                             title = title,
                             channel = item.optString("channel", ""),
                             duration = item.optString("duration", ""),
+                            index = item.optInt("index", 0),
                             current = item.optBoolean("current", false),
                         )
                     )
@@ -215,6 +217,7 @@ class PcApi(private val baseUrl: String, private val token: String) {
                 title = title,
                 channel = u.optString("channel", ""),
                 duration = u.optString("duration", ""),
+                index = u.optInt("index", 0),
                 current = false,
             )
         }
@@ -347,7 +350,8 @@ data class YtItem(
     val title: String,
     val channel: String,
     val duration: String,
-    val current: Boolean,
+    val index: Int = 0,
+    val current: Boolean = false,
 )
 
 data class YtMix(

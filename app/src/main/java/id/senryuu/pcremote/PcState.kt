@@ -384,13 +384,13 @@ class PcState(private val scope: CoroutineScope, private val appContext: Context
         }
     }
 
-    fun playSong(song: SongResult, list: String? = null) {
+    fun playSong(song: SongResult, list: String? = null, index: Int = 0) {
         if (busyAction != null) return
         busyAction = "music:play:${song.id}"
         scope.launch {
             var started = false
             try {
-                started = withContext(Dispatchers.IO) { api().musicPlay(song.id, list) }
+                started = withContext(Dispatchers.IO) { api().musicPlay(song.id, list, index) }
                 message = if (started) {
                     "Playing on PC: ${song.title.take(48)}"
                 } else {
