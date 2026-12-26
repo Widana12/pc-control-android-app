@@ -76,6 +76,16 @@ fun PcRemoteApp(state: PcState) {
             }
         }
 
+        // Follow YouTube in Chrome while the Music tab is visible.
+        LaunchedEffect(tab, state.configured) {
+            if (!state.configured || tab != "music") return@LaunchedEffect
+            state.refreshMusicNow()
+            while (true) {
+                delay(2500)
+                state.refreshMusicNow(quiet = true)
+            }
+        }
+
         // Load the Start Menu app list the first time the Apps tab opens.
         LaunchedEffect(tab, state.configured) {
             if (!state.configured || tab != "apps") return@LaunchedEffect

@@ -168,9 +168,79 @@ class PcApi(private val baseUrl: String, private val token: String) {
         return out
     }
 
-    fun musicPlay(id: String): Boolean {
-        val json = request("POST", "/api/music/play", JSONObject().put("id", id))
+    fun musicPlay(id: String, list: String? = null): Boolean {
+        val body = JSONObject().put("id", id)
+        if (!list.isNullOrBlank()) body.put("list", list)
+        val json = request("POST", "/api/music/play", body)
         return json.optBoolean("started", false)
+    }
+
+    fun musicNow(): YtNow {
+        val json = request("GET", "/api/music/now")
+        if (!json.optBoolean("active", false)) {
+            return YtNow(active = false, playing = false, status = "", title = "", artist = "", videoId = "", listId = "", position = 0.0, duration = 0.0, mix = null, upNext = null, canNext = false, canPrev = false, canSeek = false)
+        }
+        val mixJson = json.optJSONObject("mix")
+        val mix = mixJson?.let { m ->
+            val array = m.optJSONArray("items")
+            val items = ArrayList<YtItem>()
+            if (array != null) {
+                for (i in 0 until array.length()) {
+                    val item = array.optJSONObject(i) ?: continue
+                    val id = item.optString("id")
+                    val title = item.optString("title")
+                    if (id.isBlank() || title.isBlank()) continue
+                    items.add(
+                        YtItem(
+                            id = id,
+                            title = title,
+                            channel = item.optString("channel", ""),
+                            duration = item.optString("duration", ""),
+                            current = item.optBoolean("current", false),
+                        )
+                    )
+                }
+            }
+            YtMix(
+                id = m.optString("id", ""),
+                title = m.optString("title", ""),
+                items = items,
+            )
+        }
+        val upNext = json.optJSONObject("upNext")?.let { u ->
+            val id = u.optString("id")
+            val title = u.optString("title")
+            if (id.isBlank() || title.isBlank()) null else YtItem(
+                id = id,
+                title = title,
+                channel = u.optString("channel", ""),
+                duration = u.optString("duration", ""),
+                current = false,
+            )
+        }
+        return YtNow(
+            active = true,
+            playing = json.optBoolean("playing", false),
+            status = json.optString("status", ""),
+            title = json.optString("title", ""),
+            artist = json.optString("artist", ""),
+            videoId = json.optString("videoId", ""),
+            listId = json.optString("listId", ""),
+            position = json.optDouble("position", 0.0).let { if (it.isNaN()) 0.0 else it },
+            duration = json.optDouble("duration", 0.0).let { if (it.isNaN()) 0.0 else it },
+            mix = mix,
+            upNext = upNext,
+            canNext = json.optBoolean("canNext", false),
+            canPrev = json.optBoolean("canPrev", false),
+            canSeek = json.optBoolean("canSeek", false),
+        )
+    }
+
+    fun musicControl(action: String, position: Double? = null, seconds: Double? = null) {
+        val body = JSONObject().put("action", action)
+        if (position != null) body.put("position", position)
+        if (seconds != null) body.put("seconds", seconds)
+        request("POST", "/api/music/control", body)
     }
 
     fun latestApp(): AppRelease = parseAppRelease(request("GET", "/api/app/latest"))
@@ -270,6 +340,37 @@ data class SongResult(
     val duration: String,
     val views: String,
     val url: String,
+)
+
+data class YtItem(
+    val id: String,
+    val title: String,
+    val channel: String,
+    val duration: String,
+    val current: Boolean,
+)
+
+data class YtMix(
+    val id: String,
+    val title: String,
+    val items: List<YtItem>,
+)
+
+data class YtNow(
+    val active: Boolean,
+    val playing: Boolean,
+    val status: String,
+    val title: String,
+    val artist: String,
+    val videoId: String,
+    val listId: String,
+    val position: Double,
+    val duration: Double,
+    val mix: YtMix?,
+    val upNext: YtItem?,
+    val canNext: Boolean,
+    val canPrev: Boolean,
+    val canSeek: Boolean,
 )
 
 fun isTransportError(error: Throwable): Boolean = error !is PcApiException && error is IOException

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -19,6 +20,7 @@ import id.senryuu.pcremote.data.PcStatusModel
 import id.senryuu.pcremote.data.RunningProc
 import id.senryuu.pcremote.data.SongResult
 import id.senryuu.pcremote.data.Wol
+import id.senryuu.pcremote.data.YtNow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -77,6 +79,18 @@ class PcState(private val scope: CoroutineScope, private val appContext: Context
         private set
     var musicError by mutableStateOf<String?>(null)
         private set
+
+    var ytNow by mutableStateOf<YtNow?>(null)
+        private set
+    var ytNowAt by mutableStateOf(0L)
+        private set
+    var ytLoading by mutableStateOf(false)
+        private set
+    var ytError by mutableStateOf<String?>(null)
+        private set
+    var ytBusy by mutableStateOf<String?>(null)
+        private set
+    private var ytFetching = false
 
     var autoCheckUpdates by mutableStateOf(prefs.autoCheckUpdates)
         private set
@@ -183,6 +197,11 @@ class PcState(private val scope: CoroutineScope, private val appContext: Context
         musicResults = emptyList()
         musicQuery = ""
         musicError = null
+        ytNow = null
+        ytNowAt = 0L
+        ytLoading = false
+        ytError = null
+        ytBusy = null
         resetUpdateState()
     }
 
@@ -318,12 +337,60 @@ class PcState(private val scope: CoroutineScope, private val appContext: Context
         }
     }
 
-    fun playSong(song: SongResult) {
+    private fun applyYtNow(now: YtNow) {
+        ytNow = now
+        ytNowAt = SystemClock.elapsedRealtime()
+        ytError = null
+        online = true
+    }
+
+    fun refreshMusicNow(quiet: Boolean = false) {
+        if (!configured || ytFetching) return
+        ytFetching = true
+        if (!quiet) ytLoading = true
+        scope.launch {
+            try {
+                val now = withContext(Dispatchers.IO) { api().musicNow() }
+                applyYtNow(now)
+            } catch (e: Exception) {
+                if (!quiet || ytNow == null) ytError = friendly(e)
+            } finally {
+                ytFetching = false
+                ytLoading = false
+            }
+        }
+    }
+
+    fun musicControl(action: String, position: Double? = null, seconds: Double? = null) {
+        if (!configured || ytBusy != null) return
+        ytBusy = action
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) { api().musicControl(action, position, seconds) }
+                delay(300)
+                while (ytFetching) delay(80)
+                ytFetching = true
+                try {
+                    applyYtNow(withContext(Dispatchers.IO) { api().musicNow() })
+                } catch (_: Exception) {
+                } finally {
+                    ytFetching = false
+                }
+            } catch (e: Exception) {
+                message = friendly(e)
+            } finally {
+                ytBusy = null
+            }
+        }
+    }
+
+    fun playSong(song: SongResult, list: String? = null) {
         if (busyAction != null) return
         busyAction = "music:play:${song.id}"
         scope.launch {
+            var started = false
             try {
-                val started = withContext(Dispatchers.IO) { api().musicPlay(song.id) }
+                started = withContext(Dispatchers.IO) { api().musicPlay(song.id, list) }
                 message = if (started) {
                     "Playing on PC: ${song.title.take(48)}"
                 } else {
@@ -333,6 +400,10 @@ class PcState(private val scope: CoroutineScope, private val appContext: Context
                 message = friendly(e)
             } finally {
                 busyAction = null
+            }
+            if (started) {
+                delay(2600)
+                refreshMusicNow(quiet = true)
             }
         }
     }
